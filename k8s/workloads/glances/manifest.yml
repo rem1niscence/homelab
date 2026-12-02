@@ -17,7 +17,8 @@ spec:
       hostPID: true
       containers:
         - name: glances
-          image: nicolargo/glances:ubuntu-dev
+          image: nicolargo/glances:4.5.9-full
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 61208
               hostPort: 61208
@@ -27,7 +28,7 @@ spec:
               protocol: TCP
           env:
             - name: GLANCES_OPT
-              value: "-w"
+              value: "-w -B 0.0.0.0"
           volumeMounts:
             - name: docker-sock
               mountPath: /var/run/docker.sock

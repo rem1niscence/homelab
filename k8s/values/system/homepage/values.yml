@@ -151,7 +151,7 @@ config:
               url: http://seerr.jellyfin:5055
               key: {{HOMEPAGE_VAR_SEERR_API_KEY}}
         - Gatus:
-            icon: gatus.svg
+            icon: sh-gatus
             href: https://gatus.{{HOMEPAGE_VAR_DOMAIN}}
             siteMonitor: http://gatus.gatus
             description: Website/Service monitoring
@@ -167,7 +167,7 @@ config:
         #       type: fileflows
         #       url: http://fileflows.fileflows
         - Immich:
-            icon: immich.svg
+            icon: sh-immich
             href: https://immich.{{HOMEPAGE_VAR_DOMAIN}}
             siteMonitor: http://immich.immich
             description: Photo album storage

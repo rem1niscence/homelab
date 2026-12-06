@@ -206,6 +206,9 @@ config:
             widget:
               type: romm
               url: http://romm.romm
+              # homepage 2.9.1 uses the generic proxy for romm and ignores `key`, so send the token explicitly
+              headers:
+                Authorization: Bearer {{HOMEPAGE_VAR_ROMM_API_KEY}}
               fields: ["platforms", "totalRoms", "saves", "states"]
         - Grafana:
             icon: grafana.svg

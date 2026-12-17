@@ -6,6 +6,8 @@ metadata:
     app: airtrail
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: airtrail
@@ -14,7 +16,6 @@ spec:
       labels:
         app: airtrail
     spec:
-      restartPolicy: Always
       nodeSelector:
         platform.io/type: main
       containers:

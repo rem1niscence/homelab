@@ -6,6 +6,8 @@ metadata:
     app: memos
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: memos
@@ -18,7 +20,7 @@ spec:
         platform.io/type: pi
       containers:
         - name: memos
-          image: ghcr.io/usememos/memos:stable
+          image: ghcr.io/usememos/memos:0.31.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5230

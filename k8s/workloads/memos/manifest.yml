@@ -18,7 +18,7 @@ spec:
         platform.io/type: pi
       containers:
         - name: memos
-          image: ghcr.io/usememos/memos:latest
+          image: ghcr.io/usememos/memos:stable
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5230
@@ -82,7 +82,7 @@ spec:
     - namePattern: "memos"
       images:
         - alias: memos
-          imageName: ghcr.io/usememos/memos:latest
+          imageName: ghcr.io/usememos/memos:stable
           commonUpdateSettings:
             updateStrategy: "digest"
 ---

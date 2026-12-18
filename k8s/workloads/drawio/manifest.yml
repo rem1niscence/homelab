@@ -15,7 +15,7 @@ spec:
         app: drawio
     spec:
       nodeSelector:
-        platform.io/type: pi
+        platform.io/type: main
       containers:
         - name: drawio
           image: jgraph/drawio:latest

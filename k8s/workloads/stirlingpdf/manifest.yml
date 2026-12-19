@@ -6,6 +6,8 @@ metadata:
     app: stirlingpdf
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: stirlingpdf
@@ -21,6 +23,25 @@ spec:
           image: ghcr.io/stirling-tools/stirling-pdf:latest
           ports:
             - containerPort: 8080
+          volumeMounts:
+            - name: data
+              mountPath: /configs
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-local
 ---
 apiVersion: v1
 kind: Service

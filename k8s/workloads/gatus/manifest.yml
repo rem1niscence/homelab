@@ -178,8 +178,8 @@ data:
           - "[STATUS] == 200"
         alerts:
           - type: discord
-      - name: Bento PDF
-        url: "http://bentopdf.bentopdf"
+      - name: Stirling PDF
+        url: "http://stirlingpdf.stirlingpdf"
         conditions:
           - "[STATUS] == 200"
         alerts:

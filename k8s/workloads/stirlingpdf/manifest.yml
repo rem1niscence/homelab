@@ -1,42 +1,42 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: bentopdf
+  name: stirlingpdf
   labels:
-    app: bentopdf
+    app: stirlingpdf
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: bentopdf
+      app: stirlingpdf
   template:
     metadata:
       labels:
-        app: bentopdf
+        app: stirlingpdf
     spec:
       nodeSelector:
         platform.io/type: pi
       containers:
-        - name: bentopdf
-          image: ghcr.io/alam00000/bentopdf:latest
+        - name: stirlingpdf
+          image: ghcr.io/stirling-tools/stirling-pdf:latest
           ports:
             - containerPort: 8080
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: bentopdf
+  name: stirlingpdf
 spec:
   ports:
     - port: 80
       targetPort: 8080
   selector:
-    app: bentopdf
+    app: stirlingpdf
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: bentopdf
+  name: stirlingpdf
 spec:
   entryPoints:
     - websecure
@@ -44,19 +44,19 @@ spec:
     - match: Host(`pdf.remini.site`)
       kind: Rule
       services:
-        - name: bentopdf
+        - name: stirlingpdf
           port: 80
 ---
 apiVersion: argocd-image-updater.argoproj.io/v1alpha1
 kind: ImageUpdater
 metadata:
-  name: bentopdf
+  name: stirlingpdf
   namespace: argocd
 spec:
   applicationRefs:
-    - namePattern: "bentopdf"
+    - namePattern: "stirlingpdf"
       images:
-        - alias: bentopdf
-          imageName: ghcr.io/alam00000/bentopdf:latest
+        - alias: stirlingpdf
+          imageName: ghcr.io/stirling-tools/stirling-pdf:latest
           commonUpdateSettings:
             updateStrategy: "digest"

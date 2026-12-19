@@ -301,10 +301,10 @@ config:
             href: https://cyberchef.{{HOMEPAGE_VAR_DOMAIN}}
             siteMonitor: http://cyberchef.cyberchef
             description: Swiss army knife for data
-        - Bento PDF:
-            icon: sh-bentopdf
+        - Stirling PDF:
+            icon: sh-stirling-pdf
             href: https://pdf.{{HOMEPAGE_VAR_DOMAIN}}
-            siteMonitor: http://bentopdf.bentopdf
+            siteMonitor: http://stirlingpdf.stirlingpdf
             description: PDF Multitools
         - Omni Tools:
             icon: mdi-tools

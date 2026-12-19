@@ -79,7 +79,7 @@ spec:
       securityContext:
         fsGroup: 1000
       nodeSelector:
-        platform.io/type: vm
+        platform.io/type: pi
       containers:
         - name: seerr
           image: ghcr.io/seerr-team/seerr:latest

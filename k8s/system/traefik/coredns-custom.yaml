@@ -7,3 +7,16 @@ metadata:
 data:
   traefik-hairpin.override: |
     rewrite name exact auth.remini.site traefik.kube-system.svc.cluster.local answer auto
+  # TODO: temporary, remove once AAAA lookups for themoviedb.org work again over plain DNS at home.
+  # port 53 is intercepted on the home network and returns SERVFAIL for them, which breaks seerr,
+  # so use DNS over TLS for this domain.
+  # check from a pod on a home node: nslookup -type=aaaa api.themoviedb.org 1.1.1.1
+  tmdb.server: |
+    themoviedb.org:53 {
+        errors
+        cache 30
+        forward . tls://1.1.1.1 tls://1.0.0.1 {
+            tls_servername cloudflare-dns.com
+            health_check 5s
+        }
+    }

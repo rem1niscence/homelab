@@ -3,3 +3,7 @@ kind: Kustomization
 resources:
   - manifest.yml
   - sealed-secrets.yml
+configMapGenerator:
+  - name: blockscout-shim
+    files:
+      - blockscout-shim.py

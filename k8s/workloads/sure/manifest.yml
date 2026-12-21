@@ -46,6 +46,9 @@ spec:
               value: "redis://redis:6379/1"
             - name: YAHOO_FINANCE_IPV6
               value: "false"
+            # eth.blockscout.com now sits behind a cloudflare challenge; balances come from the shim
+            - name: BLOCKSCOUT_ETHEREUM_URL
+              value: "http://blockscout-shim:8080"
           envFrom:
             - secretRef:
                 name: sure
@@ -98,6 +101,9 @@ spec:
               value: "redis://redis:6379/1"
             - name: YAHOO_FINANCE_IPV6
               value: "false"
+            # eth.blockscout.com now sits behind a cloudflare challenge; balances come from the shim
+            - name: BLOCKSCOUT_ETHEREUM_URL
+              value: "http://blockscout-shim:8080"
           envFrom:
             - secretRef:
                 name: sure
@@ -305,3 +311,70 @@ spec:
           imageName: postgres:16-alpine
           commonUpdateSettings:
             updateStrategy: "digest"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blockscout-shim
+  labels:
+    app: blockscout-shim
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blockscout-shim
+  template:
+    metadata:
+      labels:
+        app: blockscout-shim
+    spec:
+      containers:
+        - name: shim
+          image: python:3.13-alpine
+          command: ["python", "-u", "/app/blockscout-shim.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: RPC_URL
+              value: "https://ethereum-rpc.publicnode.com"
+            - name: ETHERSCAN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sure
+                  key: ETHERSCAN_API_KEY
+            # every erc-20 tracked in sure on ethereum; add an entry per token
+            - name: TOKENS
+              value: |
+                [
+                  {"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "symbol": "USDC", "name": "USDC", "decimals": 6},
+                  {"address": "0xdac17f958d2ee523a2206206994597c13d831ec7", "symbol": "USDT", "name": "Tether", "decimals": 6}
+                ]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: script
+              mountPath: /app
+      volumes:
+        - name: script
+          configMap:
+            name: blockscout-shim
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blockscout-shim
+spec:
+  selector:
+    app: blockscout-shim
+  ports:
+    - port: 8080
+      targetPort: http

@@ -38,12 +38,32 @@ spec:
                   name: pihole
                   key: PASSWORD
                   optional: false
+            # plain port 53 is hijacked by the home ISP, which answers with
+            # ISP-internal google cache ips unreachable from remote tailscale clients.
+            # upstream goes through the dot sidecar below instead.
+            - name: FTLCONF_dns_upstreams
+              value: "127.0.0.1#5335"
           volumeMounts:
             - name: config
               mountPath: /etc/pihole
             - name: tailscale-dns-config
               mountPath: /etc/dnsmasq.d
+        - name: dot-upstream
+          image: coredns/coredns:latest
+          args: ["-conf", "/etc/coredns/Corefile"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: dot-upstream-config
+              mountPath: /etc/coredns
       volumes:
+        - name: dot-upstream-config
+          configMap:
+            name: pihole-dot-upstream
         - name: config
           persistentVolumeClaim:
             claimName: config-pvc
@@ -119,6 +139,22 @@ data:
 
     # Optional: Enable strict order for these domains
     strict-order
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pihole-dot-upstream
+data:
+  Corefile: |
+    .:5335 {
+        bind 127.0.0.1
+        errors
+        cache 30
+        forward . tls://1.1.1.1 tls://1.0.0.1 {
+            tls_servername cloudflare-dns.com
+            health_check 5s
+        }
+    }
 ---
 apiVersion: argocd-image-updater.argoproj.io/v1alpha1
 kind: ImageUpdater

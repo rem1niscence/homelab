@@ -29,7 +29,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RPC_URL = os.environ.get("RPC_URL", "https://ethereum-rpc.publicnode.com")
@@ -77,11 +77,19 @@ def http_json(url, body=None):
 
 # --- node ---
 
+
 def rpc_int(method, params):
-    payload = http_json(RPC_URL, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+    payload = http_json(
+        RPC_URL, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    )
     result = payload.get("result")
     # "0x" means the call returned nothing (not a token contract), which is not a balance
-    if "error" in payload or not isinstance(result, str) or not result.startswith("0x") or len(result) < 3:
+    if (
+        "error" in payload
+        or not isinstance(result, str)
+        or not result.startswith("0x")
+        or len(result) < 3
+    ):
         raise UpstreamError(f"{method}: {payload.get('error') or repr(result)}")
     return int(result, 16)
 
@@ -91,7 +99,10 @@ def native_balance(address):
 
 
 def token_balance(token, address):
-    return rpc_int("eth_call", [{"to": token, "data": BALANCE_OF + address[2:].rjust(64, "0")}, "latest"])
+    return rpc_int(
+        "eth_call",
+        [{"to": token, "data": BALANCE_OF + address[2:].rjust(64, "0")}, "latest"],
+    )
 
 
 # --- etherscan ---
@@ -105,7 +116,9 @@ def etherscan(params):
     if not ETHERSCAN_API_KEY:
         raise UpstreamError("ETHERSCAN_API_KEY is not set")
 
-    query = urllib.parse.urlencode({"chainid": CHAIN_ID, **params, "apikey": ETHERSCAN_API_KEY})
+    query = urllib.parse.urlencode(
+        {"chainid": CHAIN_ID, **params, "apikey": ETHERSCAN_API_KEY}
+    )
     with _etherscan_lock:
         wait = ETHERSCAN_INTERVAL - (time.monotonic() - _etherscan_last)
         if wait > 0:
@@ -113,19 +126,14 @@ def etherscan(params):
         _etherscan_last = time.monotonic()
     payload = http_json(f"{ETHERSCAN_URL}?{query}")
 
-    # proxy module answers in json-rpc shape
-    if params.get("module") == "proxy":
-        if "error" in payload or "result" not in payload:
-            raise UpstreamError(f"etherscan proxy: {payload.get('error')}")
-        if isinstance(payload["result"], str) and "rate limit" in payload["result"].lower():
-            raise RateLimited(payload["result"])
-        return payload["result"]
-
     if payload.get("status") == "1":
         return payload["result"]
     message, result = str(payload.get("message", "")), payload.get("result")
     # txlist says "No transactions found", getLogs says "No records found"
-    if re.search(r"no (transactions|records) found", message, re.I) and result == []:
+    if (
+        re.search(r"no (transactions|records) found", message, re.IGNORECASE)
+        and result == []
+    ):
         return []
     if "rate limit" in f"{message} {result}".lower():
         raise RateLimited(str(result))
@@ -133,7 +141,9 @@ def etherscan(params):
 
 
 def iso(unix_seconds):
-    return datetime.fromtimestamp(int(unix_seconds), tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
+    return datetime.fromtimestamp(int(unix_seconds), tz=UTC).strftime(
+        "%Y-%m-%dT%H:%M:%S.000000Z"
+    )
 
 
 def page_of(query):
@@ -145,15 +155,27 @@ def page_of(query):
 
 def paged(items, page):
     # blockscout shape: items plus the cursor sure sends back as query params
-    next_params = {"page": page + 1} if len(items) == PAGE_SIZE and (page + 1) * PAGE_SIZE <= 10000 else None
+    next_params = (
+        {"page": page + 1}
+        if len(items) == PAGE_SIZE and (page + 1) * PAGE_SIZE <= 10000
+        else None
+    )
     return {"items": items, "next_page_params": next_params}
 
 
 def etherscan_page(action, address, page):
-    return etherscan({
-        "module": "account", "action": action, "address": address,
-        "startblock": "0", "endblock": "latest", "page": str(page), "offset": str(PAGE_SIZE), "sort": "desc",
-    })
+    return etherscan(
+        {
+            "module": "account",
+            "action": action,
+            "address": address,
+            "startblock": "0",
+            "endblock": "latest",
+            "page": str(page),
+            "offset": str(PAGE_SIZE),
+            "sort": "desc",
+        }
+    )
 
 
 def transactions(address, page):
@@ -165,7 +187,6 @@ def transactions(address, page):
             "from": {"hash": tx["from"].lower()},
             "to": {"hash": tx["to"].lower()} if tx.get("to") else None,
             "timestamp": iso(tx["timeStamp"]),
-            "status": "ok" if tx.get("isError") == "0" else "error",
         }
         for tx in rows
         # a reverted transaction moved no value
@@ -179,17 +200,27 @@ def transfer_logs(token, topic, address):
     # every Transfer log of token with address in the given topic slot (1 = from, 2 = to)
     logs = []
     for page in range(1, 11):
-        rows = etherscan({
-            "module": "logs", "action": "getLogs", "address": token,
-            "fromBlock": "0", "toBlock": "latest", "topic0": TRANSFER_TOPIC,
-            f"topic0_{topic}_opr": "and", f"topic{topic}": "0x" + address[2:].rjust(64, "0"),
-            "page": str(page), "offset": str(PAGE_SIZE),
-        })
+        rows = etherscan(
+            {
+                "module": "logs",
+                "action": "getLogs",
+                "address": token,
+                "fromBlock": "0",
+                "toBlock": "latest",
+                "topic0": TRANSFER_TOPIC,
+                f"topic0_{topic}_opr": "and",
+                f"topic{topic}": "0x" + address[2:].rjust(64, "0"),
+                "page": str(page),
+                "offset": str(PAGE_SIZE),
+            }
+        )
         logs.extend(rows)
         if len(rows) < PAGE_SIZE:
             return logs
     # sure must not treat a capped read as the full history
-    raise UpstreamError(f"more than {10 * PAGE_SIZE} transfer logs for {address} on {token}")
+    raise UpstreamError(
+        f"more than {10 * PAGE_SIZE} transfer logs for {address} on {token}"
+    )
 
 
 def token_transfers(address, page):
@@ -221,7 +252,10 @@ def token_transfers(address, page):
                         "name": token.get("name", token["symbol"]),
                         "decimals": str(token["decimals"]),
                     },
-                    "total": {"value": str(int(log.get("data") or "0x0", 16)), "decimals": str(token["decimals"])},
+                    "total": {
+                        "value": str(int(log.get("data") or "0x0", 16)),
+                        "decimals": str(token["decimals"]),
+                    },
                 }
     ordered = sorted(items.values(), key=lambda t: t["timestamp"], reverse=True)
     return {"items": ordered, "next_page_params": None}
@@ -242,18 +276,20 @@ def token_balances(address):
     entries = []
     for token in TOKENS:
         contract = token["address"].lower()
-        entries.append({
-            "token": {
-                "address_hash": contract,
-                "type": "ERC-20",
-                "symbol": token["symbol"],
-                "name": token.get("name", token["symbol"]),
-                "decimals": str(token["decimals"]),
-                "circulating_market_cap": None,
-                "exchange_rate": None,
-            },
-            "value": str(token_balance(contract, address)),
-        })
+        entries.append(
+            {
+                "token": {
+                    "address_hash": contract,
+                    "type": "ERC-20",
+                    "symbol": token["symbol"],
+                    "name": token.get("name", token["symbol"]),
+                    "decimals": str(token["decimals"]),
+                    "circulating_market_cap": None,
+                    "exchange_rate": None,
+                },
+                "value": str(token_balance(contract, address)),
+            }
+        )
     return entries
 
 
@@ -268,9 +304,13 @@ class Handler(BaseHTTPRequestHandler):
             if m := TOKEN_BALANCES_PATH.match(path):
                 return self.send_json(200, token_balances(m.group(1).lower()))
             if m := TRANSACTIONS_PATH.match(path):
-                return self.send_json(200, transactions(m.group(1).lower(), page_of(query)))
+                return self.send_json(
+                    200, transactions(m.group(1).lower(), page_of(query))
+                )
             if m := TOKEN_TRANSFERS_PATH.match(path):
-                return self.send_json(200, token_transfers(m.group(1).lower(), page_of(query)))
+                return self.send_json(
+                    200, token_transfers(m.group(1).lower(), page_of(query))
+                )
             return self.send_json(404, {"message": "not found"})
         except RateLimited as e:
             print(f"rate limited on {path}: {e}", file=sys.stderr, flush=True)
@@ -287,9 +327,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def log_message(self, fmt, *args):
+    # parameter named as in the base class, so the override stays compatible
+    def log_message(self, format, *args):
         # the request line can carry nothing secret, but keep the key out of logs regardless
-        print(f"{self.address_string()} {fmt % args}".replace(ETHERSCAN_API_KEY or "\0", "***"), flush=True)
+        print(
+            f"{self.address_string()} {format % args}".replace(
+                ETHERSCAN_API_KEY or "\0", "***"
+            ),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

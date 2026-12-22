@@ -328,6 +328,8 @@ spec:
       labels:
         app: blockscout-shim
     spec:
+      nodeSelector:
+        platform.io/type: pi
       containers:
         - name: shim
           image: python:3.13-alpine

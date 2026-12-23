@@ -5,7 +5,7 @@ name: validator-1
 
 image:
   repository: canopynetwork/canopy
-  tag: v0.1.34-beta
+  tag: v0.1.36-beta
 
 p2p:
   enabled: true

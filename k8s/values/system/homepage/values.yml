@@ -396,6 +396,11 @@ config:
             href: https://mitra.{{HOMEPAGE_VAR_DOMAIN}}
             siteMonitor: http://mitra.mitra
             description: Day and task Planner
+        - Gopeed:
+            icon: sh-gopeed
+            href: https://gopeed.{{HOMEPAGE_VAR_DOMAIN}}
+            siteMonitor: http://gopeed.gopeed
+            description: Downloads Manager
         - FRP Client:
             icon: sh-haproxy
             href: https://frpc.{{HOMEPAGE_VAR_DOMAIN}}

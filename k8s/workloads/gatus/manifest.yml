@@ -328,6 +328,12 @@ data:
           - "[STATUS] == 200"
         alerts:
           - type: discord
+      - name: Gopeed
+        url: "http://gopeed.gopeed"
+        conditions:
+          - "[STATUS] == 200"
+        alerts:
+          - type: discord
       # - name: Firefly III
       #   url: "http://firefly.firefly"
       #   conditions:

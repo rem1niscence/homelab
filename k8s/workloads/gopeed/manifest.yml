@@ -1,0 +1,142 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gopeed
+  labels:
+    app: gopeed
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gopeed
+  template:
+    metadata:
+      labels:
+        app: gopeed
+    spec:
+      nodeSelector:
+        platform.io/type: main
+      containers:
+        - name: gopeed
+          image: liwei2633/gopeed:latest
+          ports:
+            - containerPort: 9999
+              name: http
+          envFrom:
+            - secretRef:
+                name: gopeed
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: UMASK
+              value: "002"
+            - name: TZ
+              value: Etc/UTC
+            - name: GOPEED_ADDRESS
+              value: "0.0.0.0"
+            - name: GOPEED_PORT
+              value: "9999"
+            - name: GOPEED_DOWNLOADCONFIG
+              value: '{"downloadDir":"/downloads"}'
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: storage
+              mountPath: /app/storage
+            - name: downloads
+              mountPath: /downloads
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: data
+        - name: downloads
+          persistentVolumeClaim:
+            claimName: downloads
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: gopeed-downloads-pv
+spec:
+  capacity:
+    storage: 3T
+  accessModes:
+    - ReadWriteMany
+  nfs:
+    server: 192.168.0.95
+    path: /mnt/main_drive/data/downloads
+  storageClassName: local-path
+  mountOptions:
+    - vers=4.0
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: downloads
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 3T
+  volumeName: gopeed-downloads-pv
+  storageClassName: local-path
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1G
+  storageClassName: longhorn-local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gopeed
+spec:
+  ports:
+    - port: 80
+      targetPort: 9999
+  selector:
+    app: gopeed
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: gopeed
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`gopeed.remini.site`)
+      kind: Rule
+      services:
+        - name: gopeed
+          port: 80
+---
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: gopeed
+  namespace: argocd
+spec:
+  applicationRefs:
+    - namePattern: "gopeed"
+      images:
+        - alias: gopeed
+          imageName: liwei2633/gopeed:latest
+          commonUpdateSettings:
+            updateStrategy: "digest"
